@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>2D Evolution &amp; Ecosystem Simulator</title>
+  </head>
+  <body>
+    <canvas id="simulation-canvas"></canvas>
+
+    <aside class="hud-panel" aria-label="Simulation HUD">
+      <div class="hud-metrics">
+        <div class="metric-row">
+          <span class="metric-label">FPS</span>
+          <span id="metric-fps" class="metric-value">60</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">TPS</span>
+          <span id="metric-tps" class="metric-value">60</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">simMs</span>
+          <span id="metric-sim-ms" class="metric-value">0.00 ms</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">renderMs</span>
+          <span id="metric-render-ms" class="metric-value">0.00 ms</span>
+        </div>
+        <div class="metric-row">
+          <span class="metric-label">Agents</span>
+          <span id="metric-agents" class="metric-value">138</span>
+        </div>
+      </div>
+
+      <div class="hud-controls">
+        <button id="btn-debug-grid" type="button" class="hud-btn" aria-pressed="false">
+          Debug Grid <kbd>D</kbd>
+        </button>
+        <button id="btn-fit-camera" type="button" class="hud-btn">
+          Fit Camera <kbd>F</kbd>
+        </button>
+      </div>
+
+      <div class="hud-mode-group" role="group" aria-label="Population mode">
+        <button id="btn-mode-default" type="button" class="hud-btn is-active">
+          Default (138)
+        </button>
+        <button id="btn-mode-stress" type="button" class="hud-btn">
+          Stress (1000)
+        </button>
+      </div>
+    </aside>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
