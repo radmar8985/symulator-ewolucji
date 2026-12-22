@@ -56,7 +56,7 @@ W MVP stosujemy lekką, jednowarstwową sieć feedforward (1 warstwa ukryta):
 - **Liczba wag + biasów:** $(13 \times 8 + 8) + (8 \times 2 + 2) = 112 + 18 = \mathbf{130}$ parametrów `float32` (520 bajtów na agenta).
 
 ### Warstwa wejściowa (13 neuronów, wartości w `[0, 1]` lub `[-1, 1]`):
-Agent rzuca **5 promieni wzroku** rozłożonych symetrycznie w obrębie swojego kąta widzenia `visionFov` (np. kąty względne: `-0.5, -0.25, 0, +0.25, +0.5` razy `visionFov`).
+Agent dzieli swoje pole widzenia `[-visionFov / 2, +visionFov / 2]` na **5 równych, ciągłych sektorów** o środkach w kątach względnych `-0.4, -0.2, 0, +0.2, +0.4` razy `visionFov`.
 
 Dla każdego z 5 promieni kodujemy **2 kanały** (łącznie 10 wejść):
 - **Kanał A (cel / pokarm):** $1 - \frac{d_{\text{target}}}{R_{\text{vision}}}$ (dla roślinożercy: najbliższe `Food`; dla drapieżnika: najbliższy `Herbivore`), lub `0` przy braku trafienia.

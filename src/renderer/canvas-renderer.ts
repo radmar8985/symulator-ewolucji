@@ -4,6 +4,7 @@ import { DebugOverlayRenderer } from './debug-overlay-renderer.js';
 
 export interface RenderOptions {
   readonly showDebugGrid: boolean;
+  readonly showRays: boolean;
   readonly debugQueryWorldX: number | null;
   readonly debugQueryWorldY: number | null;
   readonly debugQueryRadius: number;
@@ -97,6 +98,10 @@ export class CanvasRenderer {
     ctx.strokeStyle = WORLD_BORDER_COLOR;
     ctx.lineWidth = 1.5 / zoom;
     ctx.strokeRect(0, 0, state.width, state.height);
+
+    if (options.showRays) {
+      this.debugOverlay.renderVisionRays(ctx, state, camera);
+    }
 
     this.renderFood(ctx, state);
     this.renderAgentsBySpecies(ctx, state, 'herbivore', HERBIVORE_COLOR);

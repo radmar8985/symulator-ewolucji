@@ -16,6 +16,7 @@ export interface HudElements {
   readonly renderMsValue: HTMLElement;
   readonly agentsValue: HTMLElement;
   readonly debugGridButton: HTMLButtonElement;
+  readonly debugRaysButton: HTMLButtonElement;
   readonly fitCameraButton: HTMLButtonElement;
   readonly defaultModeButton: HTMLButtonElement;
   readonly stressModeButton: HTMLButtonElement;
@@ -23,6 +24,7 @@ export interface HudElements {
 
 interface MutableRenderOptions {
   showDebugGrid: boolean;
+  showRays: boolean;
   debugQueryWorldX: number | null;
   debugQueryWorldY: number | null;
   debugQueryRadius: number;
@@ -30,7 +32,7 @@ interface MutableRenderOptions {
 
 const FIXED_DT_MS = FIXED_DT * 1000;
 const MAX_FRAME_DELTA_MS = 100;
-const MAX_TICKS_PER_FRAME = 8;
+const MAX_TICKS_PER_FRAME = 3;
 const HUD_UPDATE_INTERVAL_MS = 100;
 const METRIC_SMOOTHING = 0.15;
 const DEFAULT_SEED = 42;
@@ -79,6 +81,7 @@ export class AppController {
 
   private readonly renderOptions: MutableRenderOptions = {
     showDebugGrid: false,
+    showRays: false,
     debugQueryWorldX: null,
     debugQueryWorldY: null,
     debugQueryRadius: DEBUG_QUERY_RADIUS,
@@ -118,6 +121,11 @@ export class AppController {
   public toggleDebugGrid(): void {
     this.renderOptions.showDebugGrid = !this.renderOptions.showDebugGrid;
     this.updateDebugQueryCoordinates();
+    this.syncControlStates();
+  }
+
+  public toggleDebugRays(): void {
+    this.renderOptions.showRays = !this.renderOptions.showRays;
     this.syncControlStates();
   }
 
@@ -254,6 +262,8 @@ export class AppController {
     const key = event.key.toLowerCase();
     if (key === 'd') {
       this.toggleDebugGrid();
+    } else if (key === 'r') {
+      this.toggleDebugRays();
     } else if (key === 'f') {
       this.fitCamera();
     }
@@ -261,6 +271,10 @@ export class AppController {
 
   private readonly handleDebugGridClick = (): void => {
     this.toggleDebugGrid();
+  };
+
+  private readonly handleDebugRaysClick = (): void => {
+    this.toggleDebugRays();
   };
 
   private readonly handleFitCameraClick = (): void => {
@@ -285,6 +299,7 @@ export class AppController {
     this.canvas.addEventListener('pointerleave', this.handlePointerLeave);
     this.canvas.addEventListener('wheel', this.handleWheel, { passive: false });
     this.hud.debugGridButton.addEventListener('click', this.handleDebugGridClick);
+    this.hud.debugRaysButton.addEventListener('click', this.handleDebugRaysClick);
     this.hud.fitCameraButton.addEventListener('click', this.handleFitCameraClick);
     this.hud.defaultModeButton.addEventListener('click', this.handleDefaultModeClick);
     this.hud.stressModeButton.addEventListener('click', this.handleStressModeClick);
@@ -300,6 +315,7 @@ export class AppController {
     this.canvas.removeEventListener('pointerleave', this.handlePointerLeave);
     this.canvas.removeEventListener('wheel', this.handleWheel);
     this.hud.debugGridButton.removeEventListener('click', this.handleDebugGridClick);
+    this.hud.debugRaysButton.removeEventListener('click', this.handleDebugRaysClick);
     this.hud.fitCameraButton.removeEventListener('click', this.handleFitCameraClick);
     this.hud.defaultModeButton.removeEventListener('click', this.handleDefaultModeClick);
     this.hud.stressModeButton.removeEventListener('click', this.handleStressModeClick);
@@ -331,6 +347,8 @@ export class AppController {
   private syncControlStates(): void {
     this.hud.debugGridButton.classList.toggle('is-active', this.renderOptions.showDebugGrid);
     this.hud.debugGridButton.setAttribute('aria-pressed', String(this.renderOptions.showDebugGrid));
+    this.hud.debugRaysButton.classList.toggle('is-active', this.renderOptions.showRays);
+    this.hud.debugRaysButton.setAttribute('aria-pressed', String(this.renderOptions.showRays));
     this.hud.defaultModeButton.classList.toggle('is-active', this.mode === 'default');
     this.hud.stressModeButton.classList.toggle('is-active', this.mode === 'stress');
   }

@@ -1,43 +1,15 @@
+import { createRandomWeights, FeedforwardNeuralNetwork } from '../brain/neural-network.js';
 import type { SimulationConfig } from '../config/default-config.js';
 import type { PRNG } from '../core/prng.js';
-import type { Agent, Genome, NeuralNetwork, RayHit, Species } from '../core/world-state.js';
+import type { Agent, Genome, RayHit, Species } from '../core/world-state.js';
 
 const BASE_SPEED_RATIO = 0.65;
-
-export function createStubBrain(
-  inputSize: number,
-  hiddenSize: number,
-  outputSize: number,
-): NeuralNetwork {
-  const weightCount = inputSize * hiddenSize + hiddenSize + hiddenSize * outputSize + outputSize;
-  const weights = new Float32Array(weightCount);
-  const inputs = new Float32Array(inputSize);
-  const hidden = new Float32Array(hiddenSize);
-  const outputs = new Float32Array(outputSize);
-
-  return {
-    inputSize,
-    hiddenSize,
-    outputSize,
-    weights,
-    inputs,
-    hidden,
-    outputs,
-    forward(inputBuffer: Float32Array): Float32Array {
-      const count = inputBuffer.length < inputs.length ? inputBuffer.length : inputs.length;
-      for (let i = 0; i < count; i++) {
-        inputs[i] = inputBuffer[i] ?? 0;
-      }
-      return outputs;
-    },
-  };
-}
 
 function createEmptyRays(rayCount: number): RayHit[] {
   const rays = new Array<RayHit>(rayCount);
   for (let i = 0; i < rayCount; i++) {
     rays[i] = {
-      distanceNorm: 0,
+      distanceNorm: 1,
       targetType: 'none',
     };
   }
@@ -51,18 +23,15 @@ export function createInitialAgent(
   prng: PRNG,
 ): Agent {
   const speciesConfig = species === 'herbivore' ? config.herbivore : config.predator;
-  const brain = createStubBrain(
-    config.neuralInputSize,
-    config.neuralHiddenSize,
-    config.neuralOutputSize,
-  );
+  const weights = createRandomWeights(prng);
+  const brain = new FeedforwardNeuralNetwork(weights);
 
   const genome: Genome = {
     maxSpeed: speciesConfig.maxSpeed,
     radius: speciesConfig.radius,
     visionRange: speciesConfig.visionRange,
     visionFov: speciesConfig.visionFov,
-    weights: brain.weights,
+    weights,
   };
 
   return {

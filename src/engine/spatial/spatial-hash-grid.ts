@@ -1,9 +1,11 @@
-import { toroidalDistanceSquared, wrapCoordinate } from '../../shared/math-utils.js';
+import { wrapCoordinate } from '../../shared/math-utils.js';
 import type { SpatialEntity, SpatialIndex } from '../core/world-state.js';
 
 export class SpatialHashGrid<T extends SpatialEntity> implements SpatialIndex<T> {
   private readonly width: number;
   private readonly height: number;
+  private readonly halfWidth: number;
+  private readonly halfHeight: number;
   private readonly cellSize: number;
   private readonly invCellSize: number;
   private readonly cols: number;
@@ -24,6 +26,8 @@ export class SpatialHashGrid<T extends SpatialEntity> implements SpatialIndex<T>
 
     this.width = width;
     this.height = height;
+    this.halfWidth = width * 0.5;
+    this.halfHeight = height * 0.5;
     this.cellSize = cellSize;
     this.invCellSize = 1 / cellSize;
     this.cols = Math.max(1, Math.ceil(width / cellSize));
@@ -80,6 +84,8 @@ export class SpatialHashGrid<T extends SpatialEntity> implements SpatialIndex<T>
 
     const width = this.width;
     const height = this.height;
+    const halfWidth = this.halfWidth;
+    const halfHeight = this.halfHeight;
     const cols = this.cols;
     const rows = this.rows;
     const invCellSize = this.invCellSize;
@@ -90,7 +96,7 @@ export class SpatialHashGrid<T extends SpatialEntity> implements SpatialIndex<T>
 
     let startCol = 0;
     let colCount = cols;
-    if (radius < width * 0.5) {
+    if (radius < halfWidth) {
       const minX = wrappedX - radius;
       const maxX = wrappedX + radius;
       if (minX < 0) {
@@ -131,7 +137,7 @@ export class SpatialHashGrid<T extends SpatialEntity> implements SpatialIndex<T>
 
     let startRow = 0;
     let rowCount = rows;
-    if (radius < height * 0.5) {
+    if (radius < halfHeight) {
       const minY = wrappedY - radius;
       const maxY = wrappedY + radius;
       if (minY < 0) {
@@ -170,45 +176,91 @@ export class SpatialHashGrid<T extends SpatialEntity> implements SpatialIndex<T>
       }
     }
 
+    if (startRow >= rows) {
+      startRow %= rows;
+    } else if (startRow < 0) {
+      startRow = ((startRow % rows) + rows) % rows;
+    }
+
+    if (startCol >= cols) {
+      startCol %= cols;
+    } else if (startCol < 0) {
+      startCol = ((startCol % cols) + cols) % cols;
+    }
+
     const cells = this.cells;
     let found = 0;
+    let row = startRow;
 
     for (let ry = 0; ry < rowCount; ry++) {
-      let row = startRow + ry;
       if (row >= rows) {
         row -= rows;
+      } else if (row < 0) {
+        row += rows;
       }
       const rowOffset = row * cols;
+      let col = startCol;
 
       for (let cx = 0; cx < colCount; cx++) {
-        let col = startCol + cx;
         if (col >= cols) {
           col -= cols;
+        } else if (col < 0) {
+          col += cols;
         }
+
         const bucket = cells[rowOffset + col];
+        col += 1;
         if (bucket === undefined) {
           continue;
         }
+
         const bucketLength = bucket.length;
         for (let i = 0; i < bucketLength; i++) {
           const entity = bucket[i];
           if (entity === undefined) {
             continue;
           }
-          const distSq = toroidalDistanceSquared(
-            wrappedX,
-            wrappedY,
-            entity.x,
-            entity.y,
-            width,
-            height,
-          );
-          if (distSq <= radiusSquared) {
+
+          let dx = entity.x - wrappedX;
+          if (dx > halfWidth) {
+            dx -= width;
+            if (dx > halfWidth) {
+              dx = (((dx + halfWidth) % width) + width) % width - halfWidth;
+            }
+          } else if (dx < -halfWidth) {
+            dx += width;
+            if (dx < -halfWidth) {
+              dx = (((dx + halfWidth) % width) + width) % width - halfWidth;
+            }
+          }
+          if (Math.abs(dx) > radius) {
+            continue;
+          }
+
+          let dy = entity.y - wrappedY;
+          if (dy > halfHeight) {
+            dy -= height;
+            if (dy > halfHeight) {
+              dy = (((dy + halfHeight) % height) + height) % height - halfHeight;
+            }
+          } else if (dy < -halfHeight) {
+            dy += height;
+            if (dy < -halfHeight) {
+              dy = (((dy + halfHeight) % height) + height) % height - halfHeight;
+            }
+          }
+          if (Math.abs(dy) > radius) {
+            continue;
+          }
+
+          if (dx * dx + dy * dy <= radiusSquared) {
             resultBuffer[found] = entity;
             found += 1;
           }
         }
       }
+
+      row += 1;
     }
 
     resultBuffer.length = found;

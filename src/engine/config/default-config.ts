@@ -75,7 +75,7 @@ export interface SimulationConfig {
 export const DEFAULT_SIMULATION_CONFIG: SimulationConfig = Object.freeze({
   worldWidth: 2400,
   worldHeight: 1600,
-  spatialCellSize: 160,
+  spatialCellSize: 200,
   fixedDt: FIXED_DT,
   initialFood: 320,
   maxFood: 550,

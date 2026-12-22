@@ -93,7 +93,7 @@ describe('SimulationEngine', () => {
     expect(engine.getPrngState()).not.toEqual(initialPrngState);
   });
 
-  it('produces identical positions for 1000 agents after 120 steps with the same seed', () => {
+  it('produces identical full-pipeline state for 1000 agents after 120 steps with the same seed', () => {
     const stressConfig: SimulationConfig = {
       ...DEFAULT_SIMULATION_CONFIG,
       initialHerbivores: 870,
@@ -123,7 +123,11 @@ describe('SimulationEngine', () => {
       expect(agentA?.x).toBe(agentB?.x);
       expect(agentA?.y).toBe(agentB?.y);
       expect(agentA?.angle).toBe(agentB?.angle);
+      expect(agentA?.speed).toBe(agentB?.speed);
       expect(agentA?.angularVelocity).toBe(agentB?.angularVelocity);
+      expect(agentA?.brain.inputs).toEqual(agentB?.brain.inputs);
+      expect(agentA?.brain.outputs).toEqual(agentB?.brain.outputs);
+      expect(agentA?.lastRays).toEqual(agentB?.lastRays);
       expect(agentA?.x).toBeGreaterThanOrEqual(0);
       expect(agentA?.x).toBeLessThan(stressConfig.worldWidth);
       expect(agentA?.y).toBeGreaterThanOrEqual(0);

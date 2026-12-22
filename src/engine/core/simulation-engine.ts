@@ -3,6 +3,7 @@ import { createInitialAgents } from '../entities/agent.js';
 import { createInitialFood } from '../entities/food.js';
 import { SpatialHashGrid } from '../spatial/spatial-hash-grid.js';
 import { updateMovementSystem } from '../systems/movement-system.js';
+import { SensorySystem } from '../systems/sensory-system.js';
 import { Xoshiro128StarStar } from './prng.js';
 import type { Agent, Food, SpatialIndex, TelemetrySample, WorldState } from './world-state.js';
 
@@ -14,7 +15,10 @@ export class SimulationEngine {
   private readonly agents: Agent[] = [];
   private readonly food: Food[] = [];
   private readonly agentGrid: SpatialHashGrid<Agent>;
+  private readonly herbivoreGrid: SpatialHashGrid<Agent>;
+  private readonly predatorGrid: SpatialHashGrid<Agent>;
   private readonly foodGrid: SpatialHashGrid<Food>;
+  private readonly sensorySystem: SensorySystem = new SensorySystem();
   private readonly telemetry: TelemetrySample[] = [];
   private readonly readOnlyState: WorldState;
 
@@ -23,6 +27,16 @@ export class SimulationEngine {
     this.config = config;
     this.prng = new Xoshiro128StarStar(seed);
     this.agentGrid = new SpatialHashGrid<Agent>(
+      config.worldWidth,
+      config.worldHeight,
+      config.spatialCellSize,
+    );
+    this.herbivoreGrid = new SpatialHashGrid<Agent>(
+      config.worldWidth,
+      config.worldHeight,
+      config.spatialCellSize,
+    );
+    this.predatorGrid = new SpatialHashGrid<Agent>(
       config.worldWidth,
       config.worldHeight,
       config.spatialCellSize,
@@ -73,7 +87,14 @@ export class SimulationEngine {
     }
 
     this.rebuildSpatialIndexes();
-    updateMovementSystem(this.agents, this.config, this.prng, dt);
+    this.sensorySystem.update(
+      this.agents,
+      this.herbivoreGrid,
+      this.predatorGrid,
+      this.foodGrid,
+      this.config,
+    );
+    updateMovementSystem(this.agents, this.config, dt);
     this.tick += 1;
   }
 
@@ -123,11 +144,18 @@ export class SimulationEngine {
 
   private rebuildSpatialIndexes(): void {
     this.agentGrid.clear();
+    this.herbivoreGrid.clear();
+    this.predatorGrid.clear();
     const agentCount = this.agents.length;
     for (let i = 0; i < agentCount; i++) {
       const agent = this.agents[i];
       if (agent !== undefined && agent.alive) {
         this.agentGrid.insert(agent);
+        if (agent.species === 'herbivore') {
+          this.herbivoreGrid.insert(agent);
+        } else {
+          this.predatorGrid.insert(agent);
+        }
       }
     }
 

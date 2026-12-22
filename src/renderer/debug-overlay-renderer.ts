@@ -1,4 +1,5 @@
-import type { Agent, WorldState } from '../engine/core/world-state.js';
+import type { Agent, RayHit, WorldState } from '../engine/core/world-state.js';
+import { RAY_COUNT } from '../engine/systems/sensory-system.js';
 import { wrapCoordinate } from '../shared/math-utils.js';
 import type { Camera } from './camera.js';
 
@@ -16,6 +17,23 @@ const GRID_LINE_STYLE = 'rgba(148, 163, 184, 0.18)';
 const QUERY_FILL_STYLE = 'rgba(250, 204, 21, 0.08)';
 const QUERY_STROKE_STYLE = 'rgba(250, 204, 21, 0.75)';
 const QUERY_HIT_STROKE_STYLE = '#fde047';
+
+const RAY_TARGET_TYPES: readonly RayHit['targetType'][] = [
+  'none',
+  'food',
+  'herbivore',
+  'predator',
+];
+
+const RAY_STROKE_STYLES: readonly string[] = [
+  'rgba(148, 163, 184, 0.14)',
+  'rgba(52, 211, 153, 0.78)',
+  'rgba(56, 189, 248, 0.85)',
+  'rgba(251, 113, 133, 0.9)',
+];
+
+const RAY_LINE_WIDTHS: readonly number[] = [1, 1.35, 1.35, 1.5];
+const CENTER_RAY_INDEX = 2;
 
 export class DebugOverlayRenderer {
   private readonly queryBuffer: Agent[] = [];
@@ -157,5 +175,72 @@ export class DebugOverlayRenderer {
     ctx.strokeStyle = QUERY_HIT_STROKE_STYLE;
     ctx.lineWidth = 1.6 / camera.zoom;
     ctx.stroke();
+  }
+
+  public renderVisionRays(
+    ctx: CanvasRenderingContext2D,
+    state: WorldState,
+    camera: Camera,
+  ): void {
+    const agents = state.agents;
+    const agentCount = agents.length;
+    if (agentCount === 0) {
+      return;
+    }
+
+    const invZoom = 1 / camera.zoom;
+    const typeCount = RAY_TARGET_TYPES.length;
+
+    for (let typeIdx = 0; typeIdx < typeCount; typeIdx++) {
+      const targetType = RAY_TARGET_TYPES[typeIdx];
+      const strokeStyle = RAY_STROKE_STYLES[typeIdx];
+      const baseLineWidth = RAY_LINE_WIDTHS[typeIdx];
+      if (
+        targetType === undefined ||
+        strokeStyle === undefined ||
+        baseLineWidth === undefined
+      ) {
+        continue;
+      }
+
+      let hasSegments = false;
+      ctx.beginPath();
+
+      for (let i = 0; i < agentCount; i++) {
+        const agent = agents[i];
+        if (agent === undefined || !agent.alive) {
+          continue;
+        }
+
+        const rays = agent.lastRays;
+        const visionRange = agent.genome.visionRange;
+        const sectorStep = agent.genome.visionFov / RAY_COUNT;
+        const originX = agent.x;
+        const originY = agent.y;
+        const baseAngle = agent.angle;
+
+        for (let r = 0; r < RAY_COUNT; r++) {
+          const ray = rays[r];
+          if (ray === undefined || ray.targetType !== targetType) {
+            continue;
+          }
+
+          const rayAngle = baseAngle + (r - CENTER_RAY_INDEX) * sectorStep;
+          const rayLength = ray.distanceNorm * visionRange;
+          ctx.moveTo(originX, originY);
+          ctx.lineTo(
+            originX + Math.cos(rayAngle) * rayLength,
+            originY + Math.sin(rayAngle) * rayLength,
+          );
+          hasSegments = true;
+        }
+      }
+
+      if (hasSegments) {
+        ctx.strokeStyle = strokeStyle;
+        ctx.lineWidth = baseLineWidth * invZoom;
+        ctx.stroke();
+      }
+    }
   }
 }

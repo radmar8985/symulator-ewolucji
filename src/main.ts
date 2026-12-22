@@ -17,6 +17,7 @@ const hud: HudElements = {
   renderMsValue: requireElement<HTMLElement>('metric-render-ms'),
   agentsValue: requireElement<HTMLElement>('metric-agents'),
   debugGridButton: requireElement<HTMLButtonElement>('btn-debug-grid'),
+  debugRaysButton: requireElement<HTMLButtonElement>('btn-debug-rays'),
   fitCameraButton: requireElement<HTMLButtonElement>('btn-fit-camera'),
   defaultModeButton: requireElement<HTMLButtonElement>('btn-mode-default'),
   stressModeButton: requireElement<HTMLButtonElement>('btn-mode-stress'),
